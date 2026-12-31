@@ -1,0 +1,113 @@
+---
+/** 이용약관·개인정보 처리방침 페이지. 헤더와 푸터는 랜딩과 같은 것을 씁니다. */
+import { APP_NAME } from '@core/brand/brand';
+import { Container } from '@core/design-system/components';
+import BaseLayout from '@core/design-system/layouts/BaseLayout.astro';
+import { textClass, TextStyle } from '@core/design-system/tokens/typography';
+import { type Locale, localePath, localeTags } from '@core/i18n/locale';
+import { type LegalDocument, legalDocumentPath, type LegalLocale, legalLocaleFor, legalTitles } from '@core/legal/legal-document';
+import { legalPages } from '@core/seo/site';
+import { landingMessages } from '@features/landing/i18n';
+import ScrollTopButton from '@features/landing/presentation/widgets/ScrollTopButton.astro';
+import SiteFooter from '@features/landing/presentation/widgets/SiteFooter.astro';
+import SiteHeader from '@features/landing/presentation/widgets/SiteHeader.astro';
+import { legalContents } from '../content';
+
+interface Props {
+  locale: LegalLocale;
+  document: LegalDocument;
+}
+
+const { locale, document } = Astro.props;
+const messages = landingMessages[locale];
+const title = legalTitles[locale][document];
+const Content = legalContents[locale][document];
+
+/** 언어를 바꾸면 그 언어의 같은 문서로, 문서가 없는 언어면 그 언어 랜딩으로 갑니다. */
+const languagePath = (other: Locale): string => {
+  const legalLocale = legalLocaleFor(other);
+  return legalLocale === other ? legalDocumentPath(legalLocale, document) : localePath(other);
+};
+---
+
+<BaseLayout
+  title={`${title} · ${APP_NAME}`}
+  path={legalDocumentPath(locale, document)}
+  pages={legalPages(document)}
+  locale={locale}
+  lang={localeTags[locale]}
+>
+  <SiteHeader locale={locale} messages={messages.header} languagePath={languagePath} />
+  <Container as="main">
+    <article class="legal">
+      <h1 class={textClass(TextStyle.H1)}>{title}</h1>
+      <div class="content">
+        <Content />
+      </div>
+    </article>
+  </Container>
+  <SiteFooter locale={locale} messages={messages} languagePath={languagePath} />
+  <ScrollTopButton label={messages.backToTop} />
+</BaseLayout>
+
+<style>
+  .legal {
+    max-width: 720px;
+    margin-inline: auto;
+    padding-block: var(--space-16) var(--space-24);
+    animation: legal-enter var(--motion-duration-slow) var(--motion-easing-standard) both;
+  }
+
+  @keyframes legal-enter {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-6));
+    }
+  }
+
+  .content {
+    margin-top: var(--space-12);
+    /* 이메일이나 주소가 좁은 화면에서 넘치지 않게 합니다. */
+    overflow-wrap: anywhere;
+  }
+
+  .content :global(h2) {
+    margin-block: var(--space-12) var(--space-4);
+    font-size: var(--text-h4-size);
+    line-height: var(--text-h4-line-height);
+    font-weight: 700;
+    letter-spacing: var(--text-h4-letter-spacing);
+  }
+
+  .content :global(p),
+  .content :global(li) {
+    line-height: 1.75;
+  }
+
+  .content :global(p + p),
+  .content :global(ul + p),
+  .content :global(p + ul) {
+    margin-top: var(--space-3);
+  }
+
+  .content :global(ul) {
+    margin-block: 0;
+    padding-inline-start: var(--space-6);
+  }
+
+  .content :global(li + li),
+  .content :global(li > ul),
+  .content :global(li > p + p) {
+    margin-top: var(--space-2);
+  }
+
+  .content :global(li::marker) {
+    color: var(--color-hint);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .legal {
+      animation: none;
+    }
+  }
+</style>

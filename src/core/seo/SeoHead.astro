@@ -1,23 +1,25 @@
 ---
 /**
  * 모든 페이지의 <head> 메타 정보: 제목, 설명, canonical, hreflang, 공유 미리보기, 아이콘, 앱 설치 배너.
- * 검색에 내보내는 페이지는 언어별 랜딩 묶음(localeAlternates)에 들고, 나머지는 noindex로 둡니다.
+ * 검색에 내보내는 페이지는 언어별 페이지 묶음(LocalizedPages)에 들고, 나머지는 noindex로 둡니다.
  */
 import { APP_NAME } from '@core/brand/brand';
 import { AppIconSize, OG_IMAGE_SIZE } from '@core/brand/brand-image-sizes';
 import { APP_STORE_ID } from '@core/config/external-links';
 import { ColorRole, colorScheme, ThemeMode } from '@core/design-system/tokens/theme';
-import { FALLBACK_LOCALE, type Locale, locales, ogLocales } from '@core/i18n/locale';
-import { absoluteUrl, appIconPath, localeAlternates, ogImagePath, sitePaths } from './site';
+import { FALLBACK_LOCALE, type Locale, ogLocales } from '@core/i18n/locale';
+import { absoluteUrl, appIconPath, landingPages, localeAlternates, type LocalizedPages, ogImagePath, sitePaths } from './site';
 
 type Props = {
   title: string;
   description?: string;
   /** 페이지 문구의 언어. 없으면 FALLBACK_LOCALE입니다. */
   locale?: Locale;
+  /** 이 페이지가 든 언어별 묶음. 없으면 랜딩입니다. */
+  pages?: LocalizedPages;
 } & ({ /** 이 페이지의 경로. canonical과 og:url이 됩니다. */ path: string; noindex?: false } | { noindex: true });
 
-const { title, description, locale = FALLBACK_LOCALE } = Astro.props;
+const { title, description, locale = FALLBACK_LOCALE, pages = landingPages } = Astro.props;
 const canonical = Astro.props.noindex ? undefined : absoluteUrl(Astro.props.path);
 const themeColors = [ThemeMode.Light, ThemeMode.Dark].map((mode) => ({ mode, color: colorScheme[mode][ColorRole.Primary] }));
 ---
@@ -28,7 +30,7 @@ const themeColors = [ThemeMode.Light, ThemeMode.Dark].map((mode) => ({ mode, col
   canonical ? (
     <>
       <link rel="canonical" href={canonical} />
-      {localeAlternates().map(({ hreflang, href }) => <link rel="alternate" hreflang={hreflang} href={href} />)}
+      {localeAlternates(pages).map(({ hreflang, href }) => <link rel="alternate" hreflang={hreflang} href={href} />)}
     </>
   ) : (
     <meta name="robots" content="noindex" />
@@ -48,7 +50,7 @@ const themeColors = [ThemeMode.Light, ThemeMode.Dark].map((mode) => ({ mode, col
   canonical && (
     <>
       <meta property="og:locale" content={ogLocales[locale]} />
-      {locales.filter((other) => other !== locale).map((other) => <meta property="og:locale:alternate" content={ogLocales[other]} />)}
+      {pages.paths.filter((other) => other.locale !== locale).map((other) => <meta property="og:locale:alternate" content={ogLocales[other.locale]} />)}
     </>
   )
 }

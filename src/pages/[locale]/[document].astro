@@ -1,0 +1,13 @@
+---
+import { type LegalDocument, legalDocuments, type LegalLocale, legalLocales } from '@core/legal/legal-document';
+import LegalDocumentView from '@features/legal/presentation/LegalDocumentView.astro';
+
+export function getStaticPaths() {
+  return legalLocales.flatMap((locale) => legalDocuments.map((document) => ({ params: { locale, document } })));
+}
+
+const locale = Astro.params.locale as LegalLocale;
+const document = Astro.params.document as LegalDocument;
+---
+
+<LegalDocumentView locale={locale} document={document} />

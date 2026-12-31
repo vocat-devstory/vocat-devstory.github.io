@@ -5,6 +5,7 @@
 import type { AppIconSize } from '@core/brand/brand-image-sizes';
 import { SITE_URL } from '@core/config/external-links';
 import { type Locale, localePath, locales, localeTags } from '@core/i18n/locale';
+import { LEGAL_FALLBACK_LOCALE, type LegalDocument, legalDocumentPath, legalDocuments, legalLocales } from '@core/legal/legal-document';
 
 export const absoluteUrl = (path: string): string => new URL(path, SITE_URL).href;
 
@@ -28,11 +29,32 @@ export interface AlternateLink {
   href: string;
 }
 
-/** 언어별 랜딩 페이지 묶음. 검색에 내보내는 페이지는 모두 이 묶음에 들고, 서로를 hreflang으로 가리킵니다. */
-export const localeAlternates = (): AlternateLink[] => [
-  ...locales.map((locale) => ({ hreflang: localeTags[locale], href: absoluteUrl(localePath(locale)) })),
-  { hreflang: 'x-default', href: absoluteUrl(ROOT_PATH) },
+/** 같은 내용을 언어별로 만든 페이지 묶음. 검색에 내보내는 페이지는 모두 한 묶음에 들고, 서로를 hreflang으로 가리킵니다. */
+export interface LocalizedPages {
+  paths: readonly { locale: Locale; path: string }[];
+  /** 맞는 언어가 없을 때 보여줄 경로(x-default) */
+  defaultPath: string;
+}
+
+export const landingPages: LocalizedPages = {
+  paths: locales.map((locale) => ({ locale, path: localePath(locale) })),
+  defaultPath: ROOT_PATH,
+};
+
+export const legalPages = (document: LegalDocument): LocalizedPages => ({
+  paths: legalLocales.map((locale) => ({ locale, path: legalDocumentPath(locale, document) })),
+  defaultPath: legalDocumentPath(LEGAL_FALLBACK_LOCALE, document),
+});
+
+export const localeAlternates = ({ paths, defaultPath }: LocalizedPages): AlternateLink[] => [
+  ...paths.map(({ locale, path }) => ({ hreflang: localeTags[locale], href: absoluteUrl(path) })),
+  { hreflang: 'x-default', href: absoluteUrl(defaultPath) },
 ];
 
-/** 검색에 내보내는 페이지 경로 */
-export const indexablePaths = (): string[] => [ROOT_PATH, ...locales.map(localePath)];
+/** 검색에 내보내는 모든 페이지 묶음 */
+export const indexablePages: readonly LocalizedPages[] = [landingPages, ...legalDocuments.map(legalPages)];
+
+/** 묶음에 든 페이지 경로(중복 없이) */
+export const pagePaths = ({ paths, defaultPath }: LocalizedPages): string[] => [
+  ...new Set([defaultPath, ...paths.map(({ path }) => path)]),
+];

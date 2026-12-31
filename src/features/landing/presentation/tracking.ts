@@ -14,6 +14,8 @@ export enum TrackTarget {
   ThemeToggle = 'theme_toggle',
   StoreButton = 'store_button',
   ContactEmail = 'contact_email',
+  /** 푸터의 약관 링크. 세부 값은 문서(LegalDocument) */
+  LegalDocument = 'legal_document',
   FooterLanguage = 'footer_language',
   ScrollTop = 'scroll_top',
   QuizTab = 'quiz_tab',

@@ -2,24 +2,45 @@
 import { contactEmail, publisherName } from '@core/config/external-links';
 import { Container } from '@core/design-system/components';
 import { textClass, TextStyle } from '@core/design-system/tokens/typography';
-import type { Locale } from '@core/i18n/locale';
+import { type Locale, localeTags } from '@core/i18n/locale';
+import { legalDocumentPath, legalDocuments, legalLocaleFor, legalTitles } from '@core/legal/legal-document';
 import type { LandingMessages } from '../../i18n';
+import { LOCALE_LINK_ATTRIBUTE } from '../locale-link-attribute';
 import { TrackSection, trackSectionAttrs, TrackTarget, trackAttrs } from '../tracking';
 import LanguageLinks from './LanguageLinks.astro';
 
 interface Props {
   locale: Locale;
   messages: LandingMessages;
+  /** 언어를 바꿀 때 갈 경로. 없으면 그 언어 랜딩입니다. */
+  languagePath?: (locale: Locale) => string;
 }
 
-const { locale, messages } = Astro.props;
+const { locale, messages, languagePath } = Astro.props;
+const legalLocale = legalLocaleFor(locale);
 const year = new Date().getFullYear();
 ---
 
 <Container as="footer" class:list={['site-footer', textClass(TextStyle.Caption)]} {...trackSectionAttrs(TrackSection.Footer)}>
   <p>© {year} {publisherName}</p>
   <a class="contact" href={`mailto:${contactEmail}`} {...trackAttrs(TrackTarget.ContactEmail)}>{messages.footer.contact} {contactEmail}</a>
-  <LanguageLinks current={locale} label={messages.header.languageMenu} />
+  <div class="legal-links">
+    {
+      legalDocuments.map((document) => (
+        <a
+          class="legal"
+          href={legalDocumentPath(legalLocale, document)}
+          hreflang={localeTags[legalLocale]}
+          lang={localeTags[legalLocale]}
+          {...{ [LOCALE_LINK_ATTRIBUTE]: '' }}
+          {...trackAttrs(TrackTarget.LegalDocument, document)}
+        >
+          {legalTitles[legalLocale][document]}
+        </a>
+      ))
+    }
+  </div>
+  <LanguageLinks current={locale} label={messages.header.languageMenu} languagePath={languagePath} />
 </Container>
 
 <style>
@@ -33,12 +54,20 @@ const year = new Date().getFullYear();
     color: var(--color-hint);
   }
 
-  .contact {
+  .legal-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .contact,
+  .legal {
     color: var(--color-unmark);
     text-decoration: none;
   }
 
-  .contact:hover {
+  .contact:hover,
+  .legal:hover {
     text-decoration: underline;
   }
 </style>

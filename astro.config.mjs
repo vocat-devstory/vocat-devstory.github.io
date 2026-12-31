@@ -62,6 +62,8 @@ const scriptFileName = ({ name }) => {
 
 export default defineConfig({
   build: { assets: ASSETS_DIR },
+  // 약관 원문의 따옴표를 다른 모양으로 바꾸지 않습니다.
+  markdown: { smartypants: false },
   integrations: [devOnlyDesignSystem, renameScopeAttribute],
   vite: {
     environments: {
